@@ -615,5 +615,3 @@ html:has(#maskDialog[open]){overflow:hidden}
  body.hti .nav-dock>header.is-raised{background:rgba(255,255,255,.97);backdrop-filter:none;-webkit-backdrop-filter:none}
  #contact:before{background-image:linear-gradient(115deg,#03142bed 15%,#051834e0 48%,#06152766),url(media/prep.webp)}
 }
-
-#contact:not(.near):before{background-image:linear-gradient(115deg,#03142b,#122941)}

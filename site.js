@@ -54,7 +54,9 @@ const scenes=many('[data-scene]');
 function warmScenes(){
  scenes.forEach(el=>{if(loads.has(el)||el.dataset.scene==='f0')loadScene(el)});
 }
-warmScenes();
+if(document.documentElement.classList.contains('preparing')){
+ scenes.forEach(el=>loadScene(el).finally(()=>window.htiPrepared?.(el.dataset.scene)));
+}else warmScenes();
 portrait.addEventListener('change',warmScenes);
 const nearScene=new IntersectionObserver(entries=>{
  for(const entry of entries)if(entry.isIntersecting){
@@ -64,12 +66,6 @@ const nearScene=new IntersectionObserver(entries=>{
 },{rootMargin:'1500px 0px'});
 nearScene.observe($('.cover'));
 nearScene.observe($('#chapters'));
-new IntersectionObserver(([entry],observer)=>{
- if(entry.isIntersecting){
-  entry.target.classList.add('near');
-  observer.disconnect();
- }
-},{rootMargin:'1400px 0px'}).observe($('#contact'));
 window.addEventListener('online',()=>scenes.forEach(loadScene));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const chosen=new Set(), search=$('[type=search]'),form=$('form');
@@ -78,18 +74,40 @@ const features=[
 ['studio','Manual application','A hand gun follows complex shapes on short runs. The OptiFlex 2 W mounts at the booth.',0],
 ['feed','Powder feed','For frequent colour changes, consider a feed centre that cleans the injectors and hoses between runs.',1],
 ['hopper','Powder hoppers','For long runs in one colour, match hopper capacity to powder consumption between refills.',2]];
-function inlinePhoto(id){
- return '<img class="inlinePhoto" data-photo="'+id+'" decoding="async" loading="lazy" alt="" src="media/'+id+'.webp">';
+const stacked=matchMedia('(max-width:850px)');
+const fallbackPhotos=new Map();
+function productURL(id){
+ if(fallbackPhotos.has(id))return fallbackPhotos.get(id);
+ if(stacked.matches||innerWidth*devicePixelRatio<2150)return 'media/'+id+'.webp';
+ return photo(id);
 }
-// Retry failed modern-format requests against the independent JPEG original.
+function inlinePhoto(id){
+ return '<img class="inlinePhoto" data-photo="'+id+'" decoding="async" alt="">';
+}
+// Use the image nodes from the active layout. Keep them warm through
+// catalogue filters without fetching both layouts on the same phone.
+function loadProducts(){
+ const selector=stacked.matches?'.sequence .inlinePhoto':'.sequence .studio img';
+ return many(selector).map(async pic=>{
+  if(pic.hasAttribute('src'))return;
+  const id=pic.dataset.photo;
+  pic.decoding='async';
+  pic.src=productURL(id);
+  try{await pic.decode()}
+  catch{
+   if(!pic.isConnected)return;
+   const alt=pic.src.includes('.webp')?photo(id):'media/'+id+'.webp';
+   pic.src=alt+'?retry=1';
+   try{await pic.decode();fallbackPhotos.set(id,pic.src)}catch{}
+  }
+ });
+}
+stacked.addEventListener('change',()=>{loadProducts();schedule()});
 document.addEventListener('error',e=>{
  const pic=e.target;
  if(pic.matches?.('.model img')&&!pic.dataset.retried){
   pic.dataset.retried='1';
   pic.src=pic.previousElementSibling?'quick.png':'steady.png';
- }else if(pic.matches?.('img[data-photo]')&&!pic.dataset.retried){
-  pic.dataset.retried='1';
-  pic.src=photo(pic.dataset.photo)+'?retry=1';
  }
 },true);
 function screen(el,ids){
@@ -98,7 +116,6 @@ function screen(el,ids){
 }
 screen($('#showcase .screen'),features.map(x=>x[0]));
 $('.parts').innerHTML=features.map(([id,title,body,i])=>'<article>'+inlinePhoto(id)+'<small>0'+(i+1)+' / 03</small><h3>'+title+'</h3><p>'+body+'</p></article>').join('');
-const stacked=matchMedia('(max-width:850px)');
 function sync(el){
   const panel=el.firstElementChild,rows=[...el.lastElementChild.children];
   if(stacked.matches||panel.hidden||!rows.length||!rows[0].querySelector)return;
@@ -115,12 +132,6 @@ function sync(el){
  if(panel.dataset.current===String(index))return;
   panel.dataset.current=index;
   const pics=panel.querySelectorAll('img'),image=pics[index];
-  for(const pic of [image,pics[index+1],pics[index-1]]){
-    if(pic&&!pic.hasAttribute('src')){
-      pic.decoding='async';
-      pic.src=photo(pic.dataset.photo);
-    }
-  }
   function reveal(){
     if(panel.dataset.current!==String(index)||!image.isConnected)return;
     const last=panel.querySelector('.visible');
@@ -144,7 +155,7 @@ families.forEach((f,i)=>$('#filters').insertAdjacentHTML('beforeend','<button da
 $('#category').innerHTML=families.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('');
 $('#category').onchange=e=>{group=Number(e.target.value);search.value='';render()};
 function render(){
-many('#rows article>*').forEach(el=>{appear.unobserve(el);nearProduct.unobserve(el)});
+many('#rows article>*').forEach(el=>{appear.unobserve(el)});
 $('#category').value=group;
 $('#catalog').intent=null;
 let ids=items.map((_,i)=>i).filter(i=>(!group||items[i][0]===group)&&(families[items[i][0]]+' '+items[i].slice(2).join(' ')).toLowerCase().includes(search.value.trim().toLowerCase()));
@@ -152,6 +163,8 @@ many('#filters button').forEach((b,i)=>b.setAttribute('aria-pressed',group===i))
 let panel=$('#catalog .screen');panel.hidden=!ids.length;panel.style.display=ids.length?'':'none';
 search.placeholder='Search '+items.length+' products';screen(panel,ids.map(i=>items[i][1]));
 $('#rows').innerHTML=ids.map(i=>'<article>'+inlinePhoto(items[i][1])+'<small>'+families[items[i][0]]+'</small><h3>'+items[i][2]+'</h3><p>'+items[i][3]+'</p><button class="add" data-add="'+i+'"></button><a href="#contact" class="jump">Enquire ↗</a>'+([3,16].includes(i)?'<button class="compareFit" data-fit="'+(i===3?0:1)+'">Compare plug fit in 3D →</button>':'')+'</article>').join('')||'No matches. <button data-family="0">Reset search</button>';
+const photos=loadProducts();
+window.htiCatalogue?.(photos);
 selection();schedule();observe()
 }
 function edit(){$('#edit').hidden=false;$('#review').hidden=true}
@@ -274,7 +287,7 @@ function settle(){
 }
 function queueStop(delay){clearTimeout(settleTimer);settleTimer=setTimeout(settle,delay)}
 addEventListener('wheel',e=>{
- if($('#maskDialog').open||reduce.matches||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target.closest('dialog,textarea,select,#site-menu,[contenteditable]')||document.documentElement.style.overflow==='hidden'){cancelTravel();return}
+ if(document.documentElement.classList.contains('preparing')||$('#maskDialog').open||reduce.matches||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target.closest('dialog,textarea,select,#site-menu,[contenteditable]')||document.documentElement.style.overflow==='hidden'){cancelTravel();return}
  const now=performance.now();
  if(now-lastWheel>180){coarse=!!e.deltaMode||Math.abs(e.deltaY)>=36;rate=coarse?21:50}
  lastWheel=now;
@@ -313,27 +326,17 @@ function enter(el,instant=false){
  if(instant||reduce.matches||!el.isConnected)return;
  const photo=el.matches('.inlinePhoto');
  const delay=el.matches('h3')?45:el.matches('p')?80:el.matches('.add,.jump,.compareFit')?105:0;
- el.animate([{opacity:0,transform:'translateY('+(photo?20:13)+'px)'},{opacity:1,transform:'translateY(0)'}],
-  {duration:photo?760:610,delay,easing:'cubic-bezier(.2,.68,.24,1)',fill:'backwards'});
+ el.animate([{opacity:photo ? .68 : 0,transform:'translateY('+(photo?10:13)+'px)'},{opacity:1,transform:'translateY(0)'}],
+  {duration:photo?440:610,delay,easing:'cubic-bezier(.2,.68,.24,1)',fill:'backwards'});
 }
 const appear=new IntersectionObserver(entries=>entries.forEach(({target:el,isIntersecting})=>{
  if(!isIntersecting)return;
  enter(el);
-}),{rootMargin:'0px 0px 48px 0px'});
-// Decode just ahead of the viewport. Never gate text or the animation
-// on completion of an image request.
-const nearProduct=new IntersectionObserver(entries=>{
- for(const {target,isIntersecting} of entries)if(isIntersecting){
-  nearProduct.unobserve(target);
-  target.loading='eager';
-  target.decode().catch(()=>{});
- }
-},{rootMargin:'1200px 0px'});
+}),{rootMargin:'0px 0px 110px 0px'});
 function observe(){
  const fresh=many('#rows article>*,.parts article>*,section>h2,.lineHead,.demoTitle,.buying>div,.intro,form,.bar').filter(el=>!seen.has(el));
  fresh.forEach(el=>{
   seen.add(el);
-  if(el.matches(".inlinePhoto"))nearProduct.observe(el);
   if(reduce.matches)return;
   el.classList.add('await-entry');
   appear.observe(el);

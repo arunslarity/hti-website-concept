@@ -77,11 +77,14 @@ body.hti>footer a{color:#101c2a;font-weight:470}
 #finale video{transition:none}
 body.show-alt>.nav-dock,body.show-alt>main,body.show-alt>footer{display:none!important}
 
-@media(prefers-reduced-motion:no-preference){
- #presentation:not(.done):not(.playing):after{
-  content:"";position:absolute;width:72px;height:2px;border-radius:2px;bottom:16svh;
-  background:linear-gradient(90deg,transparent,#76a3ff,transparent) -72px 0/72px 100% no-repeat #ffffff30;
-  animation:waiting 1.2s .25s ease-in-out infinite both
- }
- @keyframes waiting{from{background-position:-72px 0;opacity:0}25%,75%{opacity:1}to{background-position:72px 0;opacity:0}}
+
+/* Leave layout intact so the first 3D frame has real dimensions. */
+html.preparing,html.preparing body{overflow:hidden;overscroll-behavior:none;touch-action:none;background:#03050a}
+html.preparing body>*:not(#presentation),.preparing #presentation .begin,.preparing #presentation video{visibility:hidden}
+#presentation .loading{display:none}
+.preparing #presentation .loading{
+ display:grid;position:absolute;inset:0;margin:auto;width:clamp(132px,16vw,200px);height:42px;
+ color:#b7c4db;text-align:center;font:400 13px/1.5 Arial,sans-serif;letter-spacing:.035em;
+ background:linear-gradient(#253044,#253044) bottom/100% 2px no-repeat
 }
+.loading:after{content:"";align-self:end;height:2px;background:#578cff;transform-origin:left;transform:scaleX(var(--progress,0));transition:transform .2s ease-out}
