@@ -1,4 +1,4 @@
-(()=>{
+function installNav(root,current){
 
 const themes=document.createElement('style');
 themes.textContent=`
@@ -11,7 +11,14 @@ header #menu:hover{background:#92a8c526}
 #site-menu[hidden]{display:none}
 #site-menu a{padding:13px 10px;display:block;border-radius:7px}
 #site-menu a:hover,#site-menu a:focus-visible{color:#064ec6;background:#edf4ff}
-@media(min-width:1001px){header #menu,#site-menu{display:none!important}}
+#site-menu .pages{display:none;border-bottom:1px solid #dce3eb;padding-bottom:8px;margin-bottom:10px}
+#site-menu .concepts small{display:block;text-transform:uppercase;letter-spacing:.1em;font:560 11px/1.5 Inter,Arial,sans-serif;color:#52677f;padding:7px 10px}
+#site-menu .concepts a{display:flex;align-items:center;gap:14px;padding-block:12px;font-weight:430;line-height:1.35}
+#site-menu .concepts span{font-size:12px;font-variant-numeric:tabular-nums;color:#546c86}
+#site-menu .concepts a[aria-current=page]{color:#0757cd;background:#ecf4ff}
+#site-menu .concepts a[aria-current=page]:after{content:'✓';margin-left:auto}
+#site-menu a:focus-visible{outline:2px solid #145ddd}
+@media(max-width:1100px){body.hti>header nav{display:none}#site-menu .pages{display:grid;grid-template-columns:1fr 1fr}header .quote{margin-left:auto!important}}
 header:has(.logo){gap:16px}
 header:has(.logo) nav{margin-inline:auto}
 header:has(.logo) .quote{margin-left:auto}
@@ -27,8 +34,8 @@ header:not(:has(.logo)) .brand{font-size:3.15vw}
 header:not(:has(.logo)) .btn{font-size:clamp(10px,3vw,13px);padding:.9em .6em}
 }
 `;
-document.head.append(themes);
-const bar=document.querySelector("header");
+(root.head||root).append(themes);
+const bar=root.querySelector("header");
 const navStyle=document.createElement("style");
 navStyle.textContent=`
 html{scroll-padding-top:var(--nav-height,80px)}
@@ -46,33 +53,47 @@ body>header:has(.logo) nav{gap:2vw}
 @media(max-width:850px){body>header:has(.logo){padding-block:10px}}
 @media(prefers-reduced-motion:reduce){body>header{transition:none}}
 `;
-document.head.append(navStyle);
+if(current!==5)navStyle.textContent=navStyle.textContent.replaceAll('body>header',':host>header');
+(root.head||root).append(navStyle);
 
-const btn=document.getElementById('menu'),panel=document.createElement('div');
+const btn=root.getElementById('menu'),panel=document.createElement('div');
 panel.id='site-menu';panel.hidden=true;
-panel.innerHTML='<div class="pages">'+document.querySelector('header nav').innerHTML+'</div>';
+const names=['Essential','Coating Journey','Gema Spotlight','Production Line','In Motion'];
+
+panel.innerHTML='<div class="pages">'+root.querySelector('header nav').innerHTML+'</div><div class="concepts"><small>Compare concepts</small></div>';
+names.forEach((name,i)=>{
+ const number=String(i+1).padStart(2,'0');
+ const item=document.createElement('a');
+ item.href='#home';
+ item.onclick=e=>{e.preventDefault();show(false);switchConcept(i+1)};
+ item.innerHTML='<span>'+number+'</span>'+name;
+ item.setAttribute('aria-label','Concept '+number+' • '+name);
+ if(current===i+1)item.setAttribute('aria-current','page');
+ panel.lastElementChild.append(item)
+});
 btn.after(panel);
 btn.setAttribute('aria-controls',panel.id);
-btn.setAttribute('aria-label','Menu');
+btn.setAttribute('aria-label','Menu and compare concepts');
 function show(flag){
   panel.hidden=!flag;
   btn.setAttribute('aria-expanded',flag);
   btn.textContent=flag?'×':'';
 }
 show(false);
-matchMedia("(min-width:1001px)").addEventListener("change",()=>show(false));
+matchMedia("(min-width:1101px)").addEventListener("change",()=>show(false));
 const measure=()=>{
  const h=bar.offsetHeight;
  if(!h)return;
- document.documentElement.style.setProperty('--nav-height',(h+10)+'px');
+ (root.host||document.documentElement).style.setProperty('--nav-height',(h+10)+'px');
 
 };
 new ResizeObserver(measure).observe(bar);measure();
-const home=document.getElementById('home'),end=document.querySelector('footer');
+const home=root.getElementById('home'),end=root.querySelector('footer');
 let last=0,travel=0;
 addEventListener('resize',scrollNav);
 function reveal(){bar.classList.remove('is-away');travel=0}
 function scrollNav(){
+ if(current===5?document.body.classList.contains('show-alt'):root.host.hidden)return;
  const top=home.getBoundingClientRect().top;
  const y=Math.max(0,-top);
  const outside=top>=innerHeight||end.getBoundingClientRect().top<=bar.offsetHeight;
@@ -91,11 +112,74 @@ window.addEventListener('scroll',scrollNav,{passive:true});
 bar.addEventListener('focusin',reveal);
 bar.addEventListener('click',e=>{if(e.target.closest('a,.quote'))e.target.closest('a,.quote').blur()});
 scrollNav();
-document.addEventListener('click' ,e=>{
+root.addEventListener('click' ,e=>{
+ if(current!==5){
+  const a=e.target.closest('a[href^="#"]');
+  if(a&&!a.closest('.concepts')){
+   const dest=root.getElementById(a.hash.slice(1));
+   if(dest){e.preventDefault();dest.scrollIntoView({block:'start'})}
+  }
+ }
  if(btn.contains(e.target)){e.stopImmediatePropagation();show(panel.hidden);return}
 
  show(false);
 },true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopImmediatePropagation();show(false);btn.focus()}},true);
-document.addEventListener('click',()=>{if(panel.hidden)btn.textContent=''});
-})();
+root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopImmediatePropagation();show(false);btn.focus()}},true);
+root.addEventListener('click',()=>{if(panel.hidden)btn.textContent=''});
+
+return ()=>{measure();show(false);scrollNav();reveal()};
+}
+const concepts=new Map(),pending=new Map();
+let activeConcept=5,intent=0;
+concepts.set(5,{host:null,activate:installNav(document,5)});
+window.htiRegister=(id,html,setup)=>{
+ const host=document.createElement('div');
+ host.dataset.concept=id;
+ host.hidden=true;
+ document.querySelector('#thankyou').before(host);
+ const root=host.attachShadow({mode:'open'});
+ root.innerHTML=html;
+ const activate=installNav(root,id);
+ concepts.set(id,{host,activate,init:()=>setup(root)});
+};
+function loadConcept(id){
+ if(concepts.has(id))return Promise.resolve();
+ if(!pending.has(id))pending.set(id,new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='concepts/concept-0'+id+'.js';
+  script.onload=()=>concepts.has(id)?resolve():reject();
+  script.onerror=reject;
+  document.head.append(script);
+ }));
+ return pending.get(id)
+}
+async function switchConcept(id){
+ const ticket=++intent;
+ const previous=concepts.get(activeConcept);
+ const lead=document.getElementById('presentation');
+ if(activeConcept!==id){
+  try{await loadConcept(id)}catch{
+   pending.delete(id);
+   if(ticket===intent){
+    const msg=document.createElement('div');
+    msg.setAttribute('role','alert');msg.textContent='Unable to load this concept. Please try again.';
+    msg.style.cssText='position:fixed;bottom:24px;left:5vw;background:white;color:#102033;z-index:250;padding:14px';
+    document.body.append(msg);setTimeout(()=>msg.remove(),3500)
+   }
+   return
+  }
+  if(ticket!==intent)return;
+  if(previous.host)previous.host.hidden=true;
+  document.body.classList.toggle('show-alt',id!==5);
+  activeConcept=id;
+ }
+ const current=concepts.get(id);
+ if(current.host)current.host.hidden=false;
+ if(current.init){current.init();current.init=null}
+ scrollTo({top:lead.offsetHeight,behavior:'instant'});
+ current.activate();
+ dispatchEvent(new Event('resize'));
+ const root=current.host?.shadowRoot||document;
+ const main=root.querySelector('main');
+ main.tabIndex=-1;main.focus({preventScroll:true});
+}

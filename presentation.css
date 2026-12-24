@@ -75,3 +75,7 @@ body.hti>footer a{color:#101c2a;font-weight:470}
  #thankyou .closing{gap:14px}
  #thankyou h2{font-size:92px}
 }
+#presentation:not(.done),#finale:not(.held){background:#03050a}
+#presentation:not(.done) .signature,#presentation:not(.done) .credit,#finale:not(.held) .signature{visibility:hidden}
+#finale video{transition:none}
+body.show-alt>header,body.show-alt>main,body.show-alt>footer{display:none!important}
