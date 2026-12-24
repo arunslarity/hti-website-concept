@@ -68,14 +68,14 @@ const measure=()=>{
 
 };
 new ResizeObserver(measure).observe(bar);measure();
-const home=document.getElementById('home'),end=document.getElementById('thankyou');
+const home=document.getElementById('home'),end=document.querySelector('footer');
 let last=0,travel=0;
 addEventListener('resize',scrollNav);
 function reveal(){bar.classList.remove('is-away');travel=0}
 function scrollNav(){
  const top=home.getBoundingClientRect().top;
  const y=Math.max(0,-top);
- const outside=top>=innerHeight||end.getBoundingClientRect().top<=1;
+ const outside=top>=innerHeight||end.getBoundingClientRect().top<=bar.offsetHeight;
  bar.classList.toggle('outside',outside);
  bar.style.setProperty('--lead',Math.max(0,top)+'px');
  if(outside&&!panel.hidden)show(false);
