@@ -1,28 +1,91 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="favicon.svg?v=hex2"><meta name="description" content="Explore industrial powder coating systems, Gema equipment, masking and inspection tools from Hexagon Technologies India."><title>Hexagon Technologies India — Industrial finishing</title><script>
 window.htiFilmPath=matchMedia('(max-aspect-ratio:1/1)').matches?'media/slarity-tall.mp4?v=entry1':'media/slarity-wide.mp4?v=entry1';
-if(!location.hash){
- document.documentElement.classList.add('preparing');
- if(performance.getEntriesByType('navigation')[0]?.type==='reload')history.scrollRestoration='manual';
- window.htiEscape=setTimeout(()=>document.documentElement.classList.remove('preparing'),20000);
-}
 window.htiOpening=Promise.resolve(null);
-if(!location.hash&&location.protocol!=='file:'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
- const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),12000);
- window.htiOpening=fetch(window.htiFilmPath,{priority:'high',signal:controller.signal})
-  .then(response=>response.ok?response.blob():null)
-  .then(blob=>blob?.size?URL.createObjectURL(blob):null)
-  .catch(()=>null).finally(()=>clearTimeout(timer));
+if(!location.hash){
+ history.scrollRestoration='manual';
+ document.documentElement.classList.add('preparing');
+ // Never restore a stale position behind the opening on refresh.
+ const reset=()=>{if(document.documentElement.classList.contains('preparing'))scrollTo({top:0,behavior:'instant'})};
+ addEventListener('pageshow',reset,{once:true});
+ window.htiEscape=setTimeout(()=>document.documentElement.classList.remove('preparing'),25000);
+ const cover=new Image();
+ cover.fetchPriority='high';
+ cover.src=matchMedia('(max-width:850px) and (orientation:portrait)').matches?'media/f0.webp':'f0.jpg';
+ window.htiCover=cover;
+ if(location.protocol!=='file:'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  window.htiOpening=(async()=>{
+   const controller=new AbortController();
+   let timer;
+   // A long download is fine while bytes are arriving.
+   const restart=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),12000)};
+   try{
+    restart();
+    const response=await fetch(window.htiFilmPath,{priority:'high',signal:controller.signal});
+    if(!response.ok)return null;
+    const total=Number(response.headers.get('content-length'));
+    if(!response.body||!total)return URL.createObjectURL(await response.blob());
+    const reader=response.body.getReader(),chunks=[];
+    let received=0;
+    while(true){
+     const {done,value}=await reader.read();
+     if(done)break;
+     restart();
+     chunks.push(value);
+     received+=value.byteLength;
+     window.htiFraction=Math.min(1,received/total);
+     window.htiUpdate?.();
+    }
+    if(received!==total)return null;
+    return URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}));
+   }catch{return null}
+   finally{clearTimeout(timer)}
+  })();
+ }
 }
 </script>
 <link rel="preload" as="script" fetchpriority="low" href="flange.min.js?v=intro3">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="media/inter.woff2">
-<link rel="stylesheet" href="style.css?v=intro3"><link rel="stylesheet" href="presentation.css?v=intro3"><body class="hti">
+<link rel="stylesheet" href="style.css?v=intro3"><link rel="stylesheet" href="presentation.css?v=load2"><body class="hti">
 <section id="presentation" aria-label="Hexagon Technologies India website concept presented by Slarity">
 <img class="signature" src="slarity.svg" alt="Slarity" width="335" height="80">
 <div class="credit"><strong>Hexagon Technologies India</strong><span>Website concept exploration</span></div>
 <video muted playsinline disablepictureinpicture aria-hidden="true"></video>
-<div class="loading" role="progressbar" aria-label="Preparing the presentation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span>Loading</span></div>
+<div class="loading" role="progressbar" aria-label="Preparing the presentation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="1"><span>1%</span></div>
+<script>
+(()=>{
+ if(!document.documentElement.classList.contains('preparing'))return;
+ const meter=document.querySelector('#presentation .loading'),number=meter.querySelector('span');
+ const weights={film:66,f0:15,font:7,equipment:7,site:4};
+ const completed=new Set();
+ let current=1,target=1,frame=0,finish;
+ function tick(){
+  frame=0;
+  current=Math.min(target,current+Math.ceil((target-current)/5));
+  number.textContent=current+'%';
+  meter.style.setProperty('--progress',current/100);
+  meter.setAttribute('aria-valuenow',current);
+  if(current<target)frame=requestAnimationFrame(tick);
+  // Keep the final number readable for a beat before the film takes over.
+  else if(current===100&&finish)setTimeout(finish,100);
+ }
+ window.htiUpdate=()=>{
+  let value=1;
+  for(const [key,weight] of Object.entries(weights)){
+   if(completed.has(key))value+=weight;
+   else if(key==='film')value+=Math.floor(weight*(window.htiFraction||0));
+  }
+  target=finish?100:Math.min(99,value);
+  if(!frame&&current<target)frame=requestAnimationFrame(tick);
+ };
+ window.htiPrepared=key=>{
+  completed.add(key);
+  window.htiUpdate();
+  window.htiCheck?.(completed);
+ };
+ window.htiFinish=fn=>{finish=fn;window.htiUpdate()};
+ window.htiUpdate();
+})();
+</script>
 <a class="begin" href="#home">Scroll to explore <svg aria-hidden="true" viewBox="0 0 16 23" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 0V21M1 14L8 21L15 14"/></svg></a>
 </section>
 <header class="outside"><a class="logo" href="#home"><svg viewBox="-1 0 106 52" aria-hidden="true"><g fill="#185da5" transform="skewX(-13)"><path d="M12 2H25V20H33V2H46V50H33V31H25V50H12ZM49 2H87V13H75V50H61V13H49ZM90 17H104V50H90Z"/></g><path fill="#ed592e" d="M88.25 7.35 91.85 1.115 99.05 1.115 102.65 7.35 99.05 13.585 91.85 13.585Z"/></svg>Hexagon<br>Technologies India</a><nav><a href="#line">Systems</a><a href="#chapters">Process</a><a href="#gema">Gema</a><a href="#range">Products</a><a href="#about">Company</a><a href="#contact">Contact</a></nav><button class="pill quote">Enquire <i>↗</i></button><button id="menu" aria-label="Menu" aria-expanded="false">☰</button></header>
@@ -38,7 +101,7 @@ if(!location.hash&&location.protocol!=='file:'&&!matchMedia('(prefers-reduced-mo
 <h2 id="lineTitle">How often do you<br> change colour?</h2>
 <div class="profiles" role="group" aria-label="Production profile"><button aria-pressed="true">Long runs</button><button aria-pressed="false">Frequent changes</button></div></div>
 <figure id="plant">
-<div class="model"><img src="media/steady.webp" decoding="async" alt="Booth with powder hopper and recovery"><img hidden loading="lazy" src="media/quick.webp" alt="Booth with powder centre and recovery"><canvas tabindex="0" aria-label="Automatic powder coating line. Drag or use the arrow keys to rotate. Home resets the view."></canvas>
+<div class="model"><img loading="lazy" src="media/steady.webp" decoding="async" alt="Booth with powder hopper and recovery"><img hidden loading="lazy" src="media/quick.webp" alt="Booth with powder centre and recovery"><canvas tabindex="0" aria-label="Automatic powder coating line. Drag or use the arrow keys to rotate. Home resets the view."></canvas>
 <div class="callout" aria-hidden="true"><svg><path/><g><circle r="10"/><circle r="4"/></g></svg><span></span></div>
 </div>
 <figcaption><span class="orbit"><span class="gesture"><svg viewBox="0 0 54 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10Q27 21 48 10M8 17l-3-7 8-1m33 8 3-7-8-1"/><g><circle cx="27" cy="15.5" r="6" fill="#10243b"/><circle cx="27" cy="15.5" r="2.6" fill="currentColor" stroke="none"/></g></svg>Drag to rotate</span><button id="resetLine" aria-label="Reset line view" title="Reset line view">↺</button></span></figcaption>
@@ -111,4 +174,4 @@ if(!location.hash&&location.protocol!=='file:'&&!matchMedia('(prefers-reduced-mo
 <video muted playsinline disablepictureinpicture preload="none" aria-hidden="true"></video>
 <a href="#home">Back to website ↑</a>
 </section>
-<script src="presentation.js?v=intro3"></script><script src="nav.js?v=intro3"></script><script src="site.js?v=motion1"></script><script async src="flange.min.js?v=intro3"></script></body></html>
+<script src="presentation.js?v=load2"></script><script src="nav.js?v=intro3"></script><script src="site.js?v=load2"></script><script async src="flange.min.js?v=intro3"></script></body></html>

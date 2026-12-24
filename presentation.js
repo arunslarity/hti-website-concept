@@ -3,41 +3,30 @@
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const end=document.querySelector('#thankyou');
  const root=document.documentElement;
- const meter=opening.querySelector('[role=progressbar]');
  const filmPath=()=>matchMedia('(max-aspect-ratio:1/1)').matches?'media/slarity-tall.mp4?v=entry1':'media/slarity-wide.mp4?v=entry1';
  const original=window.htiFilmPath;
- let buffered,ready=false,deadline;
- const pending=new Set(['catalogue','contact','film','font','equipment','f0','cover0','inspect','mask','f2','f3']);
- let total=pending.size;
- // Both a normal completion and the safety deadline start the film.
+ let buffered,ready=false,deadline,grace,finishing=false;
  function unlock(){
   if(ready)return;
   clearTimeout(deadline);
+  clearTimeout(grace);
   clearTimeout(window.htiEscape);
   ready=true;
+  scrollTo({top:0,behavior:'instant'});
   root.classList.remove('preparing');
   startOpening();
  }
- window.htiCatalogue=photos=>{
-  delete window.htiCatalogue;
-  total+=photos.length;
-  photos.forEach(promise=>{
-   pending.add(promise);
-   promise.finally(()=>window.htiPrepared(promise));
-  });
-  window.htiPrepared('catalogue');
+ function finish(){
+  if(finishing||ready)return;
+  finishing=true;
+  window.htiFinish(unlock);
+ }
+ window.htiCheck=completed=>{
+  if(!completed.has('film')||!completed.has('f0')||!completed.has('site'))return;
+  if(completed.has('font')&&completed.has('equipment'))finish();
+  else if(!grace)grace=setTimeout(finish,850);
  };
- window.htiPrepared=key=>{
-  if(!pending.delete(key)||pending.has('catalogue'))return;
-  const fraction=1-pending.size/total;
-  meter.style.setProperty('--progress',fraction);
-  meter.setAttribute('aria-valuenow',Math.round(100*fraction));
-  if(!pending.size)unlock();
- };
- const contact=new Image();
- contact.src=matchMedia('(max-width:850px)').matches?'media/prep.webp':'prep.jpg';
- contact.decode().catch(()=>{}).finally(()=>window.htiPrepared('contact'));
- document.fonts.load('400 16px Inter').catch(()=>{}).finally(()=>window.htiPrepared('font'));
+ document.fonts.load('400 16px Inter').catch(()=>{}).finally(()=>window.htiPrepared?.('font'));
 
  // Play only while the card is on screen. A blocked inline video uses
  // a one-shot animated encoding of the same silent Slarity film.
@@ -145,13 +134,15 @@
  card(finale,finale.querySelector('video'),true);
  if(!root.classList.contains('preparing'))ready=true;
  else{
-  deadline=setTimeout(unlock,20000);
+  clearTimeout(window.htiEscape);
+  scrollTo({top:0,behavior:'instant'});
   window.htiOpening.then(src=>{
    buffered=src;
    if(src&&!ready){
     film.preload='auto';
     film.src=src;
    }
+   deadline=setTimeout(finish,6000);
    window.htiPrepared('film');
   });
  }

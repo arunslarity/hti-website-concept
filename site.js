@@ -37,12 +37,16 @@ async function loadScene(el){
  if(loads.get(el)===file)return;
  loads.set(el,file);
  for(const src of [file,photo(id)+'?retry=1']){
-  const next=new Image();
-  next.fetchPriority='low';
-  next.src=src;
+  const next=window.htiCover?.getAttribute('src')===src?window.htiCover:new Image();
+  next.fetchPriority=el.closest('.cover')?'high':'low';
+  if(!next.src)next.src=src;
   try{
    await next.decode();
-   if(loads.get(el)===file)el.src=src;
+   if(loads.get(el)===file){
+    el.src=src;
+    el.dataset.loaded='true';
+    if(queuedShot===el)playScene(shots.indexOf(el));
+   }
    return
   }catch{
    if(loads.get(el)!==file)return;
@@ -51,22 +55,21 @@ async function loadScene(el){
  loads.delete(el);
 }
 const scenes=many('[data-scene]');
-function warmScenes(){
- scenes.forEach(el=>{if(loads.has(el)||el.dataset.scene==='f0')loadScene(el)});
-}
-if(document.documentElement.classList.contains('preparing')){
- scenes.forEach(el=>loadScene(el).finally(()=>window.htiPrepared?.(el.dataset.scene)));
-}else warmScenes();
-portrait.addEventListener('change',warmScenes);
-const nearScene=new IntersectionObserver(entries=>{
- for(const entry of entries)if(entry.isIntersecting){
-  entry.target.querySelectorAll('[data-scene]').forEach(loadScene);
-  nearScene.unobserve(entry.target);
- }
-},{rootMargin:'1500px 0px'});
-nearScene.observe($('.cover'));
-nearScene.observe($('#chapters'));
-window.addEventListener('online',()=>scenes.forEach(loadScene));
+let queuedShot=null;
+// Reserve bandwidth for the film and the first full-size cover. Start the
+// remaining images together as soon as the film is buffered, before scrolling.
+const preparing=document.documentElement.classList.contains('preparing');
+const first=scenes.find(el=>el.dataset.scene==='f0');
+loadScene(first).finally(()=>window.htiPrepared?.('f0'));
+let warming=!preparing;
+function warmScenes(){scenes.forEach(loadScene)}
+window.htiOpening.then(()=>{
+ warming=true;
+ warmScenes();
+ loadProducts();
+});
+portrait.addEventListener('change',()=>warming?warmScenes():loadScene(first));
+window.addEventListener('online',warmScenes);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const chosen=new Set(), search=$('[type=search]'),form=$('form');
 let group=0;
@@ -87,11 +90,13 @@ function inlinePhoto(id){
 // Use the image nodes from the active layout. Keep them warm through
 // catalogue filters without fetching both layouts on the same phone.
 function loadProducts(){
+ if(!warming)return;
  const selector=stacked.matches?'.sequence .inlinePhoto':'.sequence .studio img';
  return many(selector).map(async pic=>{
   if(pic.hasAttribute('src'))return;
   const id=pic.dataset.photo;
   pic.decoding='async';
+  pic.fetchPriority='low';
   pic.src=productURL(id);
   try{await pic.decode()}
   catch{
@@ -164,8 +169,7 @@ many('#filters button').forEach((b,i)=>b.setAttribute('aria-pressed',group===i))
 let panel=$('#catalog .screen');panel.hidden=!ids.length;panel.style.display=ids.length?'':'none';
 search.placeholder='Search '+items.length+' products';screen(panel,ids.map(i=>items[i][1]));
 $('#rows').innerHTML=ids.map(i=>'<article>'+inlinePhoto(items[i][1])+'<small>'+families[items[i][0]]+'</small><h3>'+items[i][2]+'</h3><p>'+items[i][3]+'</p><button class="add" data-add="'+i+'"></button><a href="#contact" class="jump">Enquire ↗</a>'+([3,16].includes(i)?'<button class="compareFit" data-fit="'+(i===3?0:1)+'">Compare plug fit in 3D →</button>':'')+'</article>').join('')||'No matches. <button data-family="0">Reset search</button>';
-const photos=loadProducts();
-window.htiCatalogue?.(photos);
+loadProducts();
 selection();schedule();observe()
 }
 function edit(){$('#edit').hidden=false;$('#review').hidden=true}
@@ -399,6 +403,9 @@ function headline(i){
 let coverVisible=false,firstShow=!stacked.matches;
 function playScene(index){
  loadScene(shots[index]);
+ // Keep the sharp cover and its caption together during a slow slide change.
+ queuedShot=shot!==index&&!shots[index].dataset.loaded?shots[index]:null;
+ if(queuedShot)return;
  if(shot!==index)headline(index);
  clearTimeout(timer);shot=index;
  shots.forEach((pic,i)=>{pic.classList.toggle('current',i===index);cues[i].setAttribute('aria-pressed',i===index)});
@@ -424,3 +431,4 @@ let x0,y0;
 $('.hero').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
 $('.hero').addEventListener('touchend',e=>{let t=e.changedTouches[0],dx=x0-t.clientX;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(y0-t.clientY)*2)playScene((shot+(dx>0?1:2))%3)},{passive:true});
 playScene(0);
+window.htiPrepared?.('site');
