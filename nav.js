@@ -146,7 +146,7 @@ function loadConcept(id){
  if(concepts.has(id))return Promise.resolve();
  if(!pending.has(id))pending.set(id,new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='concepts/concept-0'+id+'.js';
+  script.src='concepts/concept-0'+id+'.js?v=hex2';
   script.onload=()=>concepts.has(id)?resolve():reject();
   script.onerror=reject;
   document.head.append(script);
