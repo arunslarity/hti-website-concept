@@ -45,6 +45,8 @@ dock.append(bar);
 const navStyle=document.createElement("style");
 navStyle.textContent=`
 main [id]:not(#home),main form{scroll-margin-top:var(--nav-height,80px)}
+/* A downward link hides the bar. Land flush with the new section. */
+main [id].land-flush,#chapters{scroll-margin-top:0!important}
 #home{scroll-margin-top:0!important}
 .nav-dock button,.nav-dock a{-webkit-tap-highlight-color:transparent}
 .nav-dock{position:sticky;top:0;height:0;z-index:100}
@@ -121,12 +123,13 @@ window.addEventListener('scroll',scrollNav,{passive:true});
 bar.addEventListener('focusin',reveal);
 bar.addEventListener('click',e=>{if(e.target.closest('a,.quote'))e.target.closest('a,.quote').blur()});
 scrollNav();
-root.addEventListener('click' ,e=>{
- if(current!==5){
-  const a=e.target.closest('a[href^="#"]');
-  if(a&&!a.closest('.concepts')){
-   const dest=root.getElementById(a.hash.slice(1));
-   if(dest){e.preventDefault();dest.scrollIntoView({block:'start'})}
+root.addEventListener('click',e=>{
+ const link=e.target.closest('a[href^="#"]');
+ if(link&&!link.closest('.concepts')){
+  const dest=root.getElementById(link.hash.slice(1));
+  if(dest){
+   if(dest.matches('main>section'))dest.classList.toggle('land-flush',dest.getBoundingClientRect().top>80);
+   if(current!==5){e.preventDefault();dest.scrollIntoView({block:'start'})}
   }
  }
  if(btn.contains(e.target)){e.stopImmediatePropagation();show(panel.hidden);return}
@@ -155,7 +158,7 @@ function loadConcept(id){
  if(concepts.has(id))return Promise.resolve();
  if(!pending.has(id))pending.set(id,new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='concepts/concept-0'+id+'.js?v=mobile3';
+  script.src='concepts/concept-0'+id+'.js?v=mobile4';
   script.onload=()=>concepts.has(id)?resolve():reject();
   script.onerror=reject;
   document.head.append(script);
