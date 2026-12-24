@@ -1,14 +1,23 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="favicon.svg?v=hex2"><meta name="description" content="Explore industrial powder coating systems, Gema equipment, masking and inspection tools from Hexagon Technologies India."><title>Hexagon Technologies India — Industrial finishing</title><link rel="preload" as="image" href="media/f0.webp" media="(max-width: 850px) and (orientation: portrait)" fetchpriority="high">
-<link rel="preload" as="image" href="f0.jpg" media="(min-width: 851px), (orientation: landscape)" fetchpriority="high">
-<script>
-if(!location.hash&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward'){
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="favicon.svg?v=hex2"><meta name="description" content="Explore industrial powder coating systems, Gema equipment, masking and inspection tools from Hexagon Technologies India."><title>Hexagon Technologies India — Industrial finishing</title><script>
+window.htiFilmPath=matchMedia('(max-aspect-ratio:1/1)').matches?'media/slarity-tall.mp4?v=entry1':'media/slarity-wide.mp4?v=entry1';
+if(!location.hash){
  document.documentElement.classList.add('preparing');
- window.htiEscape=setTimeout(()=>{document.documentElement.classList.remove('preparing');document.getElementById('presentation')?.classList.add('done')},20000);
+ if(performance.getEntriesByType('navigation')[0]?.type==='reload')history.scrollRestoration='manual';
+ window.htiEscape=setTimeout(()=>document.documentElement.classList.remove('preparing'),20000);
+}
+window.htiOpening=Promise.resolve(null);
+if(!location.hash&&location.protocol!=='file:'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),12000);
+ window.htiOpening=fetch(window.htiFilmPath,{priority:'high',signal:controller.signal})
+  .then(response=>response.ok?response.blob():null)
+  .then(blob=>blob?.size?URL.createObjectURL(blob):null)
+  .catch(()=>null).finally(()=>clearTimeout(timer));
 }
 </script>
-<link rel="preload" as="script" href="flange.min.js?v=entry1">
+<link rel="preload" as="script" fetchpriority="low" href="flange.min.js?v=intro3">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="media/inter.woff2">
-<link rel="stylesheet" href="style.css?v=entry1"><link rel="stylesheet" href="presentation.css?v=entry1"><body class="hti">
+<link rel="stylesheet" href="style.css?v=intro3"><link rel="stylesheet" href="presentation.css?v=intro3"><body class="hti">
 <section id="presentation" aria-label="Hexagon Technologies India website concept presented by Slarity">
 <img class="signature" src="slarity.svg" alt="Slarity" width="335" height="80">
 <div class="credit"><strong>Hexagon Technologies India</strong><span>Website concept exploration</span></div>
@@ -102,4 +111,4 @@ if(!location.hash&&performance.getEntriesByType('navigation')[0]?.type!=='back_f
 <video muted playsinline disablepictureinpicture preload="none" aria-hidden="true"></video>
 <a href="#home">Back to website ↑</a>
 </section>
-<script src="presentation.js?v=entry1"></script><script src="nav.js?v=entry1"></script><script src="site.js?v=entry1"></script><script async src="flange.min.js?v=entry1"></script></body></html>
+<script src="presentation.js?v=intro3"></script><script src="nav.js?v=intro3"></script><script src="site.js?v=intro3"></script><script async src="flange.min.js?v=intro3"></script></body></html>

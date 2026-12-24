@@ -38,7 +38,7 @@ async function loadScene(el){
  loads.set(el,file);
  for(const src of [file,photo(id)+'?retry=1']){
   const next=new Image();
-  next.fetchPriority=id==='f0'?'high':'auto';
+  next.fetchPriority='low';
   next.src=src;
   try{
    await next.decode();
