@@ -68,10 +68,17 @@ const measure=()=>{
 
 };
 new ResizeObserver(measure).observe(bar);measure();
-let last=Math.max(0,scrollY),travel=0;
+const home=document.getElementById('home'),end=document.getElementById('thankyou');
+let last=0,travel=0;
+addEventListener('resize',scrollNav);
 function reveal(){bar.classList.remove('is-away');travel=0}
 function scrollNav(){
- const y=Math.min(Math.max(0,scrollY),Math.max(0,document.documentElement.scrollHeight-innerHeight));
+ const top=home.getBoundingClientRect().top;
+ const y=Math.max(0,-top);
+ const outside=top>=innerHeight||end.getBoundingClientRect().top<=1;
+ bar.classList.toggle('outside',outside);
+ bar.style.setProperty('--lead',Math.max(0,top)+'px');
+ if(outside&&!panel.hidden)show(false);
  const delta=y-last;last=y;
  bar.classList.toggle("is-raised",y>innerHeight*.68);
  if(y<bar.offsetHeight||!panel.hidden||bar.matches(':focus-within')&&bar.querySelector(':focus-visible'))return reveal();

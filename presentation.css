@@ -1,0 +1,65 @@
+#presentation,#thankyou{position:relative;isolation:isolate;display:grid;place-items:center;height:100svh;min-height:310px;overflow:hidden;padding:0;background:#fff;color:#101114}
+#presentation{z-index:110}
+#presentation video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#03050a;pointer-events:none}
+#presentation.done video{visibility:hidden}
+#presentation .signature{width:min(78vh,76vw);height:auto}
+#presentation .credit,#presentation .begin{position:absolute;left:var(--g);display:flex;align-items:center;gap:1em;font-size:clamp(13px,1.04vw,20px);line-height:1.35}
+#presentation .credit{top:max(6svh,env(safe-area-inset-top));color:#62646b}
+.credit strong{font-weight:530;font-size:1.16em;letter-spacing:-.035em;color:#101114}
+.credit span{display:flex;align-items:center;gap:1em}
+.credit span:before{content:'';width:1px;height:1em;background:#a6a6a6;transform:skew(-14deg)}
+#presentation .begin{bottom:max(4svh,env(safe-area-inset-bottom));min-height:48px}
+.begin svg{width:14px}
+#presentation:not(.done) .begin{color:white;mix-blend-mode:difference}
+#presentation.done .credit,#presentation.done .begin{animation:studioIn .58s ease-out both}
+@keyframes studioIn{from{opacity:0;translate:0 8px}}
+#thankyou{text-align:center}
+#thankyou .closing{display:grid;justify-items:center;gap:2.7svh}
+#thankyou h2{font-size:min(13.6vw,21svh);font-weight:530;line-height:1.05;letter-spacing:-.057em;margin:0}
+#thankyou h2 span{color:#2f6bff}
+#thankyou .closing p{font-size:clamp(14px,1.18vw,24px);color:#434650;margin:0}
+#thankyou .closing img{height:auto;width:clamp(30px,3.2vw,68px)}
+#thankyou .signature{position:absolute;bottom:6.5svh;width:clamp(105px,10vw,190px);height:auto}
+#thankyou a{position:absolute;bottom:5svh;right:var(--g);padding:12px 0;font-size:clamp(13px,1vw,18px)}
+@media(prefers-reduced-motion:no-preference){
+ .begin svg{animation:invite 2s ease-in-out infinite}
+ @keyframes invite{50%{translate:0 5px}}
+ #thankyou.signed .closing img{animation:signTurn 1s cubic-bezier(.16,.78,.22,1) both}
+ @keyframes signTurn{from{transform:rotate(-110deg) scale(.68);opacity:0}}
+ #thankyou.signed h2,#thankyou.signed p,#thankyou.signed .signature{animation:finish .86s .14s cubic-bezier(.22,.7,.14,1) both}
+ #thankyou.signed p{animation-delay:.27s}
+ #thankyou.signed .signature{animation-delay:.4s}
+ @keyframes finish{from{opacity:0;transform:translateY(24px)}}
+}
+@media(max-aspect-ratio:1/1){
+ #presentation .signature{width:min(85vw,max(66vw,37.125svh))}
+ #presentation .credit{flex-direction:column;align-items:start;gap:.3em}
+ .credit span:before{display:none}
+ #thankyou h2{font-size:16.2vw}
+ #thankyou .signature{bottom:13svh}
+ #thankyou a{right:auto}
+}
+#home{scroll-margin-top:calc(-1 * var(--nav-height,80px))}
+body.hti>header{translate:0 var(--lead,100svh)}
+body.hti>header.outside{visibility:hidden}
+#thankyou{min-height:max(580px,100svh)}
+#thankyou .closing{position:absolute;top:45%;width:100%;transform:translateY(-50%);gap:clamp(15px,3svh,36px);padding:0 6vw}
+#thankyou .closing img{width:clamp(55px,5vw,103px)}
+#thankyou .closing>p{font-size:clamp(18px,min(1.7vw,3.2svh),42px);line-height:1.36;color:#24272c;max-width:27em;letter-spacing:-.034em;font-weight:430;text-wrap:balance}
+#thankyou .feedback{margin-top:clamp(10px,2.5svh,35px);max-width:36em}
+#thankyou .feedback h3{font-size:clamp(16px,1.24vw,28px);letter-spacing:-.035em;font-weight:550;margin:0 0 .58em}
+#thankyou .feedback p{font-size:clamp(14px,.98vw,22px);max-width:37em;line-height:1.52;letter-spacing:-.01em;text-wrap:balance;color:#525962}
+#thankyou.signed .feedback{animation:finish .9s .36s cubic-bezier(.22,.7,.14,1) both}
+#thankyou.signed .feedback p{animation:none}
+#thankyou.signed .closing img{animation-name:finish}
+@media(max-width:700px){
+ #thankyou{min-height:max(670px,100svh)}
+ #thankyou .closing{top:43%;gap:20px}
+ #thankyou .feedback{margin-top:16px}
+ #thankyou .signature{bottom:12%}
+ #thankyou a{bottom:2.5%}
+}
+@media(max-height:660px) and (min-width:701px){
+ #thankyou .closing{gap:14px}
+ #thankyou h2{font-size:92px}
+}

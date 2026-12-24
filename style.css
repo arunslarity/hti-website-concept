@@ -254,8 +254,9 @@ button,a,.inlinePhoto{transition:background-color .32s,color .32s,box-shadow .32
  .jump:hover,#rows .add:hover{translate:3px 0}
 }
 button:active,.pill:active{scale:.98}
-.entered{animation:settle .8s cubic-bezier(.21,.71,.17,1) both}
-@keyframes settle{from{opacity:0;transform:translateY(17px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .await-entry{opacity:0!important;transition:none!important}
+}
 #gemaLink{margin:1.6em var(--g) 0;color:#075edb;font-size:.9em}
 .parts article{gap:0}
 .parts article h3,#rows article h3{margin:.42em 0 .35em}
