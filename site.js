@@ -156,6 +156,7 @@ $('#category').innerHTML=families.map((name,i)=>'<option value="'+i+'">'+name+'<
 $('#category').onchange=e=>{group=Number(e.target.value);search.value='';render()};
 function render(){
 many('#rows article>*').forEach(el=>{appear.unobserve(el)});
+many('#rows article').forEach(row=>revisit.unobserve(row));
 $('#category').value=group;
 $('#catalog').intent=null;
 let ids=items.map((_,i)=>i).filter(i=>(!group||items[i][0]===group)&&(families[items[i][0]]+' '+items[i].slice(2).join(' ')).toLowerCase().includes(search.value.trim().toLowerCase()));
@@ -316,8 +317,8 @@ addEventListener('keydown',cancelTravel);
 addEventListener('click',cancelTravel,true);
 addEventListener('resize',cancelTravel);
 reduce.addEventListener('change',cancelTravel);
-// Set the starting state before paint. Trigger the copy at its own position,
-// even when the photograph occupies most of a phone screen.
+// Loading is independent of motion. Each line must enter the viewport
+// before its timer starts, even if its photo was decoded at startup.
 const seen=new WeakSet();
 function enter(el,instant=false){
  if(!el.classList.contains('await-entry'))return;
@@ -325,6 +326,15 @@ function enter(el,instant=false){
  el.classList.remove('await-entry');
  if(instant||reduce.matches||!el.isConnected)return;
  const photo=el.matches('.inlinePhoto');
+ if(stacked.matches){
+  const hero=el.closest('.heroText');
+  const delay=hero?90*Array.from(hero.querySelectorAll('em,p,.go')).indexOf(el):
+   el.matches('h2,h3')?55:el.matches('p')?100:el.matches('.add,.jump,.compareFit,.go')?140:0;
+  const rise=photo?26:el.matches('em,h2,h3')?22:16;
+  el.animate([{opacity:0,transform:'translateY('+rise+'px)'},{opacity:1,transform:'translateY(0)'}],
+   {duration:photo?740:680,delay,easing:'cubic-bezier(.21,.64,.26,1)',fill:'backwards'});
+  return;
+ }
  const delay=el.matches('h3')?45:el.matches('p')?80:el.matches('.add,.jump,.compareFit')?105:0;
  el.animate([{opacity:photo ? .68 : 0,transform:'translateY('+(photo?10:13)+'px)'},{opacity:1,transform:'translateY(0)'}],
   {duration:photo?440:610,delay,easing:'cubic-bezier(.2,.68,.24,1)',fill:'backwards'});
@@ -332,18 +342,35 @@ function enter(el,instant=false){
 const appear=new IntersectionObserver(entries=>entries.forEach(({target:el,isIntersecting})=>{
  if(!isIntersecting)return;
  enter(el);
-}),{rootMargin:'0px 0px 110px 0px'});
+}),{rootMargin:'0px 0px -22px 0px'});
+function prepareEntry(el){
+ if(reduce.matches)return;
+ el.classList.add('await-entry');
+ appear.observe(el);
+}
+// Only re-arm a whole card when scrolling well back above it. Small
+// direction changes and browser toolbar resizes must never hide live copy.
+const revisit=new IntersectionObserver(entries=>{
+ if(!stacked.matches||reduce.matches)return;
+ for(const {target,isIntersecting,boundingClientRect} of entries){
+  if(isIntersecting||boundingClientRect.top<=innerHeight||!target.isConnected||target.matches(':focus-within'))continue;
+  Array.from(target.children).forEach(prepareEntry);
+ }
+},{rootMargin:'0px 0px 180px 0px'});
 function observe(){
- const fresh=many('#rows article>*,.parts article>*,section>h2,.lineHead,.demoTitle,.buying>div,.intro,form,.bar').filter(el=>!seen.has(el));
+ const common='#rows article>*,.parts article>*,section>h2,.demoTitle,.buying>div,form';
+ const extra=stacked.matches?
+  '.heroText em,.heroText p,.heroText .go,.chapter>div>*,.lineHead>*,#lineText,#gema .lede,.bar>*,#about>div>h2,#about>div>p,.intro>*,.familySelect':
+  '.lineHead,.intro,.bar';
+ const fresh=many(common+','+extra).filter(el=>!seen.has(el));
  fresh.forEach(el=>{
   seen.add(el);
-  if(reduce.matches)return;
-  el.classList.add('await-entry');
-  appear.observe(el);
+  prepareEntry(el);
  });
+ many('#rows article,.parts article').forEach(row=>revisit.observe(row));
 }
 document.addEventListener('focusin',e=>{
- const block=e.target.closest('article,form,.bar,.lineHead,.demoTitle');
+ const block=e.target.closest('article,form,.bar,.lineHead,.demoTitle,.heroText,.intro,.buying>div,.familySelect');
  if(block)[block,...block.querySelectorAll('.await-entry')].forEach(el=>enter(el,true));
 });
 many('.sequence').forEach(el=>{
@@ -362,13 +389,14 @@ const messages=[
 function headline(i){
  const bits=many('.heroText em,.heroText p,.heroText .go');
  bits.forEach((el,k)=>{
+  enter(el,true);
   if(k<3)el.textContent=messages[i][k];
   if(reduce.matches)return;
   el.getAnimations().forEach(a=>a.cancel());
   el.animate([{opacity:0,transform:'translateY('+(k<2?'60%':'12px')+')',filter:'blur(5px)'},{opacity:1,transform:'translateY(0)',filter:'blur(0)'}],{duration:820,delay:110*k+65,fill:'backwards',easing:'cubic-bezier(.16,.82,.28,1)'})
  })
 }
-let coverVisible=false,firstShow=true;
+let coverVisible=false,firstShow=!stacked.matches;
 function playScene(index){
  loadScene(shots[index]);
  if(shot!==index)headline(index);
@@ -388,7 +416,10 @@ new IntersectionObserver(([entry])=>{
   playScene(shot)
  }else clearTimeout(timer)
 },{threshold:[0,.48]}).observe($('.hero'));
-reduce.onchange=()=>{playing=false;playScene(shot);schedule()};
+reduce.onchange=()=>{
+ if(reduce.matches)many('.await-entry').forEach(el=>enter(el,true));
+ playing=false;playScene(shot);schedule()
+};
 let x0,y0;
 $('.hero').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
 $('.hero').addEventListener('touchend',e=>{let t=e.changedTouches[0],dx=x0-t.clientX;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(y0-t.clientY)*2)playScene((shot+(dx>0?1:2))%3)},{passive:true});
