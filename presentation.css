@@ -39,9 +39,6 @@
  #thankyou .signature{bottom:13svh}
  #thankyou a{right:auto}
 }
-#home{scroll-margin-top:calc(-1 * var(--nav-height,80px))}
-body.hti>header{translate:0 var(--lead,100svh)}
-body.hti>header.outside{visibility:hidden}
 #thankyou{min-height:max(580px,100svh)}
 #thankyou .closing{position:absolute;top:45%;width:100%;transform:translateY(-50%);gap:clamp(15px,3svh,36px);padding:0 6vw}
 #thankyou .closing img{width:clamp(55px,5vw,103px)}
@@ -57,7 +54,7 @@ body.hti>header.outside{visibility:hidden}
 body.hti>footer{background:#e9edf1;color:#364452;padding:clamp(25px,3.4svh,50px) var(--g);font-size:clamp(13px,.9vw,20px);border-bottom:1px solid #dce1e6}
 body.hti>footer a{color:#101c2a;font-weight:470}
 @media(max-width:700px){body.hti>footer{display:grid;gap:7px}body.hti>footer a{margin-top:6px;padding-block:5px}}
-#finale{position:relative;height:100dvh;overflow:hidden;padding:0;display:grid;place-items:center;background:white;color:#101114;scroll-margin-top:calc(-1 * var(--nav-height,80px))}
+#finale{position:relative;height:100dvh;overflow:hidden;padding:0;display:grid;place-items:center;background:white;color:#101114}
 #finale .signature{width:min(78vh,76vw);height:auto}
 #finale video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .22s ease}
 #finale.playing video{opacity:1}
@@ -78,4 +75,13 @@ body.hti>footer a{color:#101c2a;font-weight:470}
 #presentation:not(.done),#finale:not(.held){background:#03050a}
 #presentation:not(.done) .signature,#presentation:not(.done) .credit,#finale:not(.held) .signature{visibility:hidden}
 #finale video{transition:none}
-body.show-alt>header,body.show-alt>main,body.show-alt>footer{display:none!important}
+body.show-alt>.nav-dock,body.show-alt>main,body.show-alt>footer{display:none!important}
+
+@media(prefers-reduced-motion:no-preference){
+ #presentation:not(.done):not(.playing):after{
+  content:"";position:absolute;width:72px;height:2px;border-radius:2px;bottom:16svh;
+  background:linear-gradient(90deg,transparent,#76a3ff,transparent) -72px 0/72px 100% no-repeat #ffffff30;
+  animation:waiting 1.2s .25s ease-in-out infinite both
+ }
+ @keyframes waiting{from{background-position:-72px 0;opacity:0}25%,75%{opacity:1}to{background-position:72px 0;opacity:0}}
+}

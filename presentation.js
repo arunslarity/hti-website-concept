@@ -13,11 +13,10 @@
   film.muted=true;
   film.addEventListener('ended',finish,{once:true});
   film.addEventListener('error',finish,{once:true});
-  film.addEventListener('playing',()=>clearTimeout(timeout),{once:true});
-  film.addEventListener('waiting',()=>{clearTimeout(timeout);timeout=setTimeout(finish,2500)});
-  film.addEventListener('canplay',()=>clearTimeout(timeout));
+  film.addEventListener('playing',()=>{opening.classList.add('playing');clearTimeout(timeout)});
+  film.addEventListener('waiting',()=>{opening.classList.remove('playing');clearTimeout(timeout);timeout=setTimeout(finish,2500)});
   timeout=setTimeout(finish,2700);
-  film.src=matchMedia('(max-aspect-ratio:1/1)').matches?'slarity-tall.mp4':'slarity-wide.mp4';
+  film.src=matchMedia('(max-aspect-ratio:1/1)').matches?'media/slarity-tall.mp4':'media/slarity-wide.mp4';
   film.play().catch(finish);
  }
  new IntersectionObserver(([e])=>{if(!e.isIntersecting)finish()}).observe(opening);
@@ -36,7 +35,7 @@
   played=true;
   finale.classList.remove('held');
   outro.muted=true;
-  const src=matchMedia('(max-aspect-ratio:1/1)').matches?'slarity-tall.mp4':'slarity-wide.mp4';
+  const src=matchMedia('(max-aspect-ratio:1/1)').matches?'media/slarity-tall.mp4':'media/slarity-wide.mp4';
   if(outro.getAttribute('src')!==src)outro.src=src;
   else outro.currentTime=0;
   outro.play().catch(hold);

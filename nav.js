@@ -7,7 +7,7 @@ header #menu:after{position:absolute;content:"";width:21px;height:12px;box-sizin
 header #menu[aria-expanded=true]:after{display:none}
 header #menu{color:inherit}
 header #menu:hover{background:#92a8c526}
-#site-menu{position:absolute;z-index:90;top:calc(100% - 5px);right:5vw;color:#102033;box-shadow:0 10px 56px #00112130;padding:16px;background:#fff;width:min(90vw,345px);border-radius:15px;max-height:calc(100svh - 105px);overflow:auto;font:15px/1.35 Inter,Arial,sans-serif;letter-spacing:0;text-align:left}
+#site-menu{position:absolute;z-index:90;top:calc(100% - 5px);right:5vw;color:#102033;box-shadow:0 10px 56px #00112130;padding:16px;background:#fff;width:min(90vw,345px);border-radius:15px;max-height:calc(100svh - 105px);overflow:auto;overscroll-behavior:contain;font:15px/1.35 Inter,Arial,sans-serif;letter-spacing:0;text-align:left}
 #site-menu[hidden]{display:none}
 #site-menu a{padding:13px 10px;display:block;border-radius:7px}
 #site-menu a:hover,#site-menu a:focus-visible{color:#064ec6;background:#edf4ff}
@@ -18,7 +18,7 @@ header #menu:hover{background:#92a8c526}
 #site-menu .concepts a[aria-current=page]{color:#0757cd;background:#ecf4ff}
 #site-menu .concepts a[aria-current=page]:after{content:'✓';margin-left:auto}
 #site-menu a:focus-visible{outline:2px solid #145ddd}
-@media(max-width:1100px){body.hti>header nav{display:none}#site-menu .pages{display:grid;grid-template-columns:1fr 1fr}header .quote{margin-left:auto!important}}
+@media(max-width:1100px){body.hti .nav-dock>header nav{display:none}#site-menu .pages{display:grid;grid-template-columns:1fr 1fr}header .quote{margin-left:auto!important}}
 header:has(.logo){gap:16px}
 header:has(.logo) nav{margin-inline:auto}
 header:has(.logo) .quote{margin-left:auto}
@@ -36,24 +36,34 @@ header:not(:has(.logo)) .btn{font-size:clamp(10px,3vw,13px);padding:.9em .6em}
 `;
 (root.head||root).append(themes);
 const bar=root.querySelector("header");
+// Let the compositor pin the header at the start of the site, even
+// while the renderer is busy. The dock adds no height above the cover.
+const dock=document.createElement('div');
+dock.className='nav-dock';
+bar.before(dock);
+dock.append(bar);
 const navStyle=document.createElement("style");
 navStyle.textContent=`
-html{scroll-padding-top:var(--nav-height,80px)}
-body>header{position:fixed;inset:0 0 auto;z-index:100;transition:transform .26s ease,background-color .2s,color .2s,box-shadow .2s;will-change:transform}
-body>header.is-away{transform:translateY(calc(-100% - 4px));pointer-events:none}
-body>header.is-raised{background:#fffffffa;color:#0a1c32;box-shadow:0 2px 20px #00163616}
-body>header.is-raised .logo g,body>header.is-raised .brand g{fill:#185da5}
-body>header.is-raised .quote{background:#075ce0;color:white}
-body>header.is-raised:after{border-color:transparent}
-body>header.is-raised #menu{border-color:#ccd9e6}
-body>header #menu{border:1px solid #8098b944}
-body>header:has(.logo):not(.is-raised) #menu{background:#07192a63;border-color:#ffffff70}
-body>header:has(.logo){padding-block:clamp(12px,1.1vw,24px)}
-body>header:has(.logo) nav{gap:2vw}
-@media(max-width:850px){body>header:has(.logo){padding-block:10px}}
-@media(prefers-reduced-motion:reduce){body>header{transition:none}}
+main [id]:not(#home),main form{scroll-margin-top:var(--nav-height,80px)}
+#home{scroll-margin-top:0!important}
+.nav-dock button,.nav-dock a{-webkit-tap-highlight-color:transparent}
+.nav-dock{position:sticky;top:0;height:0;z-index:100}
+.nav-dock>header.outside{visibility:hidden}
+.nav-dock>header{position:absolute;inset:0 0 auto;z-index:100;transition:transform .26s ease,background-color .2s,color .2s,box-shadow .2s;will-change:transform}
+.nav-dock>header.is-away{transform:translateY(calc(-100% - 4px));pointer-events:none}
+.nav-dock>header.is-raised{background:#fffffffa;color:#0a1c32;box-shadow:0 2px 20px #00163616}
+.nav-dock>header.is-raised .logo g,.nav-dock>header.is-raised .brand g{fill:#185da5}
+.nav-dock>header.is-raised .quote{background:#075ce0;color:white}
+.nav-dock>header.is-raised:after{border-color:transparent}
+.nav-dock>header.is-raised #menu{border-color:#ccd9e6}
+.nav-dock>header #menu{border:1px solid #8098b944}
+.nav-dock>header:has(.logo):not(.is-raised) #menu{background:#07192a63;border-color:#ffffff70}
+.nav-dock>header:has(.logo){padding-block:clamp(12px,1.1vw,24px)}
+.nav-dock>header:has(.logo) nav{gap:2vw}
+@media(max-width:850px){.nav-dock>header:has(.logo){padding-block:10px}}
+@media(prefers-reduced-motion:reduce){.nav-dock>header{transition:none}}
 `;
-if(current!==5)navStyle.textContent=navStyle.textContent.replaceAll('body>header',':host>header');
+
 (root.head||root).append(navStyle);
 
 const btn=root.getElementById('menu'),panel=document.createElement('div');
@@ -96,13 +106,12 @@ function scrollNav(){
  if(current===5?document.body.classList.contains('show-alt'):root.host.hidden)return;
  const top=home.getBoundingClientRect().top;
  const y=Math.max(0,-top);
- const outside=top>=innerHeight||end.getBoundingClientRect().top<=bar.offsetHeight;
+ const outside=end.getBoundingClientRect().top<=bar.offsetHeight;
  bar.classList.toggle('outside',outside);
- bar.style.setProperty('--lead',Math.max(0,top)+'px');
- if(outside&&!panel.hidden)show(false);
+ if((outside||top>innerHeight*.5)&&!panel.hidden)show(false);
  const delta=y-last;last=y;
- bar.classList.toggle("is-raised",y>innerHeight*.68);
- if(y<bar.offsetHeight||!panel.hidden||bar.matches(':focus-within')&&bar.querySelector(':focus-visible'))return reveal();
+ bar.classList.toggle("is-raised",y>Math.min(120,innerHeight*.3));
+ if(y<80||!panel.hidden||bar.matches(':focus-within')&&bar.querySelector(':focus-visible'))return reveal();
  if(delta*travel<0)travel=0;
  travel+=delta;
  if(travel< -10)reveal();
@@ -146,7 +155,7 @@ function loadConcept(id){
  if(concepts.has(id))return Promise.resolve();
  if(!pending.has(id))pending.set(id,new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='concepts/concept-0'+id+'.js?v=hex2';
+  script.src='concepts/concept-0'+id+'.js?v=mobile3';
   script.onload=()=>concepts.has(id)?resolve():reject();
   script.onerror=reject;
   document.head.append(script);
